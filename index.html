@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat with SamGBT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #e5e7eb;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 768px;
+            height: 90vh;
+            background-color: #fff;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        .header {
+            background-color: #6366f1;
+            color: #fff;
+            padding: 1rem 1.5rem;
+            border-top-left-radius: 1rem;
+            border-top-right-radius: 1rem;
+            text-align: center;
+            font-weight: 600;
+        }
+        .messages {
+            flex-grow: 1;
+            padding: 1.5rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            -webkit-overflow-scrolling: touch;
+        }
+        .message-container {
+            display: flex;
+            align-items: flex-end;
+            max-width: 80%;
+        }
+        .message-container.user {
+            align-self: flex-end;
+        }
+        .message-container.ai {
+            align-self: flex-start;
+        }
+        .message {
+            padding: 0.75rem 1rem;
+            border-radius: 1.5rem;
+            word-wrap: break-word;
+        }
+        .user-message {
+            background-color: #e0e7ff;
+            color: #1e3a8a;
+            border-bottom-right-radius: 0.5rem;
+        }
+        .ai-message {
+            background-color: #f3f4f6;
+            color: #374151;
+            border-bottom-left-radius: 0.5rem;
+            position: relative;
+        }
+        .ai-message img {
+            max-width: 100%;
+            border-radius: 0.5rem;
+            margin-top: 0.5rem;
+        }
+        .tts-button {
+            background-color: transparent;
+            border: none;
+            cursor: pointer;
+            padding: 0.5rem;
+            margin-left: 0.5rem;
+            color: #6366f1;
+            transition: color 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .tts-button:hover {
+            color: #4f46e5;
+        }
+        .tts-button.loading {
+            cursor: not-allowed;
+            color: #d1d5db;
+        }
+        .message-box {
+            display: flex;
+            padding: 1rem;
+            border-top: 1px solid #e5e7eb;
+            background-color: #fff;
+            align-items: center;
+        }
+        .message-box input {
+            flex-grow: 1;
+            padding: 0.75rem 1.25rem;
+            border: 1px solid #d1d5db;
+            border-radius: 1.5rem;
+            outline: none;
+            transition: all 0.2s;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+        .message-box input:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+        }
+        .message-box button {
+            background-color: #6366f1;
+            color: #fff;
+            padding: 0.75rem 1.5rem;
+            border-radius: 1.5rem;
+            margin-left: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        .message-box button:hover {
+            background-color: #4f46e5;
+        }
+        .message-box button:active {
+            transform: scale(0.98);
+        }
+        .loader {
+            width: 2rem;
+            height: 2rem;
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #6366f1;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .summary-box {
+            display: flex;
+            flex-direction: column;
+            padding: 1rem;
+            background-color: #fff;
+            border-top: 1px solid #e5e7eb;
+            gap: 0.5rem;
+        }
+        .summary-box textarea {
+            min-height: 8rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            resize: vertical;
+            outline: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="chat-container">
+        <div class="header">Chat with SamGBT</div>
+        <div id="messages" class="messages">
+            <!-- Chat messages will be appended here -->
+            <div class="message-container ai">
+                <div class="message ai-message">
+                    Hello! I'm SamGBT. I'm here to chat. You can also use my new features:
+                    <br><br>
+                    - ✨ Image Generation ✨ with /imagine
+                    <br>
+                    - ✨ Text Summarization ✨ below the chatbox
+                </div>
+                <button class="tts-button" onclick="playAudio(this, 'Hello! I\'m SamGBT. I\'m here to chat. You can also use my new features: image generation with imagine, and text summarization below the chatbox')">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div class="message-box">
+            <input type="text" id="userInput" placeholder="Type a message..." autofocus>
+            <button id="sendButton">Send</button>
+        </div>
+        <div class="summary-box">
+            <p class="text-sm text-gray-500">Or paste text to get a summary:</p>
+            <textarea id="summaryInput" placeholder="Paste your text here..."></textarea>
+            <button id="summarizeButton">Summarize Text ✨</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const userInput = document.getElementById('userInput');
+            const sendButton = document.getElementById('sendButton');
+            const messagesContainer = document.getElementById('messages');
+            const summarizeButton = document.getElementById('summarizeButton');
+            const summaryInput = document.getElementById('summaryInput');
+            let conversationHistory = [];
+
+            // --- API Configuration ---
+            const apiKey = "AIzaSyBsvaExQs3XcrUf7vo0ijeCc3oLYNWmqok";
+            const textToTextUrl = https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey};
+            const textToSpeechUrl = https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey};
+            const imageGenUrl = https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${apiKey};
+
+            const addMessage = (text, sender, isImage = false) => {
+                const messageContainer = document.createElement('div');
+                messageContainer.classList.add('message-container', sender);
+                
+                const messageDiv = document.createElement('div');
+                messageDiv.classList.add('message', ${sender}-message);
+
+                if (isImage) {
+                    const img = document.createElement('img');
+                    img.src = text;
+                    img.alt = 'Generated Image';
+                    messageDiv.appendChild(img);
+                } else {
+                    messageDiv.textContent = text;
+                }
+                
+                messageContainer.appendChild(messageDiv);
+                
+                if (sender === 'ai' && !isImage) {
+                    const ttsButton = document.createElement('button');
+                    ttsButton.classList.add('tts-button');
+                    ttsButton.innerHTML = <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" /></svg>;
+                    ttsButton.title = "Read Aloud";
+                    ttsButton.onclick = () => playAudio(ttsButton, text);
+                    messageContainer.appendChild(ttsButton);
+                }
+
+                messagesContainer.appendChild(messageContainer);
+                messagesContainer.scrollTop = messagesContainer.scrollHeight; // Auto-scroll
+            };
+
+            const setLoading = (isLoading) => {
+                if (isLoading) {
+                    const loaderDiv = document.createElement('div');
+                    loaderDiv.id = 'loader';
+                    loaderDiv.classList.add('loader');
+                    messagesContainer.appendChild(loaderDiv);
+                    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                } else {
+                    const loader = document.getElementById('loader');
+                    if (loader) {
+                        loader.remove();
+                    }
+                }
+            };
+
+            const generateImage = async (prompt) => {
+                setLoading(true);
+
+                const payload = {
+                    instances: [{ prompt }],
+                    parameters: { sampleCount: 1 }
+                };
+
+                try {
+                    const response = await fetch(imageGenUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(API error: ${JSON.stringify(errorData)});
+                    }
+
+                    const result = await response.json();
+                    const base64Data = result?.predictions?.[0]?.bytesBase64Encoded;
+
+                    if (base64Data) {
+                        const imageUrl = data:image/png;base64,${base64Data};
+                        addMessage(imageUrl, 'ai', true);
+                    } else {
+                        addMessage('Sorry, I could not generate the image. Please try a different prompt.', 'ai');
+                    }
+
+                } catch (error) {
+                    console.error('Error generating image:', error);
+                    addMessage('An error occurred while generating the image. Please try again.', 'ai');
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const summarizeText = async () => {
+                const textToSummarize = summaryInput.value.trim();
+                if (!textToSummarize) {
+                    addMessage('Please paste some text to summarize.', 'ai');
+                    return;
+                }
+
+                // Add a user message to the chat log
+                addMessage('Summarize this text: ' + textToSummarize.substring(0, 50) + '...', 'user');
+
+                setLoading(true);
+
+                const payload = {
+                    contents: [{
+                        role: "user",
+                        parts: [{ text: Summarize the following text concisely:\n\n${textToSummarize} }]
+                    }]
+                };
+
+                try {
+                    const response = await fetch(textToTextUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(API error: ${JSON.stringify(errorData)});
+                    }
+
+                    const result = await response.json();
+                    const summaryText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (summaryText) {
+                        addMessage(summaryText, 'ai');
+                        // Do not add summary to conversation history to prevent model from summarizing its own previous responses
+                    } else {
+                        addMessage('Sorry, I could not generate a summary.', 'ai');
+                    }
+                } catch (error) {
+                    console.error('Error summarizing text:', error);
+                    addMessage('An error occurred while summarizing the text. Please try again.', 'ai');
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            const sendMessage = async () => {
+                const prompt = userInput.value.trim();
+                if (!prompt) return;
+                
+                // Add the user message to the UI and history first
+                addMessage(prompt, 'user');
+                userInput.value = '';
+
+                // Check for the specific creator query
+                const lowerCasePrompt = prompt.toLowerCase();
+                const creatorQuery = lowerCasePrompt.includes("who created you") || lowerCasePrompt.includes("who is your owner") || lowerCasePrompt.includes("your creator");
+
+                if (creatorQuery) {
+                    const sammieResponse = "I was created by my lord, Sammie";
+                    conversationHistory.push({ role: "model", parts: [{ text: sammieResponse }] });
+                    addMessage(sammieResponse, 'ai');
+                    return; // Exit the function to prevent the API call
+                }
+
+                // Check for image generation command
+                if (prompt.startsWith('/imagine ')) {
+                    const imagePrompt = prompt.substring('/imagine '.length).trim();
+                    if (imagePrompt) {
+                        generateImage(imagePrompt);
+                    } else {
+                        addMessage('Please provide a description for the image after /imagine.', 'ai');
+                    }
+                    return;
+                }
+
+                setLoading(true);
+
+                // Add to conversation history for standard chat
+                conversationHistory.push({ role: "user", parts: [{ text: prompt }] });
+                const payload = {
+                    contents: conversationHistory
+                };
+
+                try {
+                    const response = await fetch(textToTextUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json();
+                        throw new Error(API error: ${JSON.stringify(errorData)});
+                    }
+
+                    const result = await response.json();
+                    const aiText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (aiText) {
+                        conversationHistory.push({ role: "model", parts: [{ text: aiText }] });
+                        addMessage(aiText, 'ai');
+                    } else {
+                        addMessage('Sorry, I could not generate a response.', 'ai');
+                    }
+
+                } catch (error) {
+                    console.error('Error fetching from API:', error);
+                    addMessage('An error occurred. Please try again.', 'ai');
+                } finally {
+                    setLoading(false);
+                }
+            };
+
+            window.playAudio = async (button, text) => {
+                const originalContent = button.innerHTML;
+                button.innerHTML = '...';
+                button.disabled = true;
+                button.classList.add('loading');
+                
+                const payload = {
+                    contents: [{
+                        parts: [{ text: text }]
+                    }],
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: {
+                            voiceConfig: {
+                                prebuiltVoiceConfig: { voiceName: "Kore" }
+                            }
+                        }
+                    },
+                    model: "gemini-2.5-flash-preview-tts"
+                };
+
+                try {
+                    const response = await fetch(textToSpeechUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const result = await response.json();
+                    const part = result?.candidates?.[0]?.content?.parts?.[0];
+                    const audioData = part?.inlineData?.data;
+                    const mimeType = part?.inlineData?.mimeType;
+
+                    if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                        const sampleRate = parseInt(mimeType.match(/rate=(\d+)/)[1], 10);
+                        const pcmData = base64ToArrayBuffer(audioData);
+                        const pcm16 = new Int16Array(pcmData);
+                        const wavBlob = pcmToWav(pcm16, sampleRate);
+                        const audioUrl = URL.createObjectURL(wavBlob);
+                        const audio = new Audio(audioUrl);
+                        audio.play();
+                    } else {
+                        console.error('Failed to get audio data.');
+                    }
+
+                } catch (error) {
+                    console.error('Error with TTS API:', error);
+                } finally {
+                    button.innerHTML = originalContent;
+                    button.disabled = false;
+                    button.classList.remove('loading');
+                }
+            };
+
+            function base64ToArrayBuffer(base64) {
+                const binaryString = atob(base64);
+                const len = binaryString.length;
+                const bytes = new Uint8Array(len);
+                for (let i = 0; i < len; i++) {
+                    bytes[i] = binaryString.charCodeAt(i);
+                }
+                return bytes.buffer;
+            }
+
+            function pcmToWav(pcmData, sampleRate) {
+                const numChannels = 1;
+                const bitsPerSample = 16;
+                const byteRate = sampleRate * numChannels * bitsPerSample / 8;
+                const blockAlign = numChannels * bitsPerSample / 8;
+                const dataSize = pcmData.length * bitsPerSample / 8;
+
+                const buffer = new ArrayBuffer(44 + dataSize);
+                const view = new DataView(buffer);
+
+                let offset = 0;
+                function writeString(view, offset, string) {
+                    for (let i = 0; i < string.length; i++) {
+                        view.setUint8(offset + i, string.charCodeAt(i));
+                    }
+                }
+
+                // RIFF chunk
+                writeString(view, offset, 'RIFF'); offset += 4;
+                view.setUint32(offset, 36 + dataSize, true); offset += 4;
+                writeString(view, offset, 'WAVE'); offset += 4;
+
+                // FMT chunk
+                writeString(view, offset, 'fmt '); offset += 4;
+                view.setUint32(offset, 16, true); offset += 4;
+                view.setUint16(offset, 1, true); offset += 2; // Audio format (1 for PCM)
+                view.setUint16(offset, numChannels, true); offset += 2;
+                view.setUint32(offset, sampleRate, true); offset += 4;
+                view.setUint32(offset, byteRate, true); offset += 4;
+                view.setUint16(offset, blockAlign, true); offset += 2;
+                view.setUint16(offset, bitsPerSample, true); offset += 2;
+
+                // DATA chunk
+                writeString(view, offset, 'data'); offset += 4;
+                view.setUint32(offset, dataSize, true); offset += 4;
+
+                // Write PCM data
+                for (let i = 0; i < pcmData.length; i++) {
+                    view.setInt16(offset, pcmData[i], true);
+                    offset += 2;
+                }
+
+                return new Blob([view], { type: 'audio/wav' });
+            }
+
+            sendButton.addEventListener('click', sendMessage);
+            userInput.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+            summarizeButton.addEventListener('click', summarizeText);
+        });
+    </script>
+</body>
+</html>
